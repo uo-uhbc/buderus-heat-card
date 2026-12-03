@@ -92,6 +92,7 @@ The entity IDs above are the EMS-ESP defaults (boiler, RC30/RC35 thermostat, SM1
 | `animation` | `true` | Animated pipe flow |
 | `solar` | auto | Show the solar thermal part. Omitted (auto) = shown when a solar entity is set; `true` = always shown; `false` = hidden |
 | `hc2` | auto | Show the second heating circuit with mixer. Omitted (auto) = shown when an `hc2_*` entity is set; `true` = always shown; `false` = hidden |
+| `hc2_mixer_min` | `-100` | Value of `hc2_mixer` for the fully cold position: `-100` for an MM10 (range -100 … +100), `0` for MM100/MM200/IPM (range 0 … 100) |
 | `entities` | – | Entity mapping, see below |
 | `labels` | – | Override value labels, e.g. `labels: { tank_top: "WW oben" }` |
 
@@ -120,7 +121,7 @@ Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `c
 
 ### Second heating circuit with mixer
 
-For a mixed circuit such as underfloor heating (in EMS-ESP typically a mixer module MM100/MM200), set the `hc2_*` entities. The circuit branches off the boiler flow before the first heating circuit pump and runs through the mixer and its own pump; the boiler pipes shared by both circuits show flow while either pump runs. The pipe after the mixer and the floor heating are colored by the circuit 2 flow temperature.
+For a mixed circuit such as underfloor heating (in EMS-ESP typically a mixer module MM100/MM200), set the `hc2_*` entities. The circuit branches off the boiler flow before the first heating circuit pump and runs through the mixer and its own pump; the boiler pipes shared by both circuits show flow while either pump runs. The pipe after the mixer is colored by the mixer position, from blue (fully cold) over purple to red (fully hot); without `hc2_mixer` it takes the color of the circuit 2 flow temperature, like the floor heating.
 
 ```yaml
 entities:

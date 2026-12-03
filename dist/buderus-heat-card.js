@@ -61,6 +61,7 @@ class BuderusHeatCard extends HTMLElement {
       labels: config.labels || {},
       solar: config.solar,
       hc2: config.hc2,
+      hc2_mixer_min: config.hc2_mixer_min === 0 ? 0 : -100,
       entities: { ...BHC_DEFAULT_ENTITIES, ...(config.entities || {}) },
     };
     this._lastKey = null;
@@ -127,6 +128,15 @@ class BuderusHeatCard extends HTMLElement {
   _hasHeater() {
     const e = this._config.entities;
     return Boolean(e.heater || e.heater_power);
+  }
+  // Farbe nach Mischerstellung: kalt (blau) über violett nach warm (rot); ohne Wert die Vorlauftemperatur-Farbe
+  _mixerColor(fallback) {
+    const v = this._num("hc2_mixer");
+    if (v === null) return fallback;
+    const min = this._config.hc2_mixer_min;
+    const t = Math.min(1, Math.max(0, (v - min) / (100 - min)));
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    return `rgb(${mix(59, 239)},${mix(130, 68)},${mix(246, 68)})`;
   }
   _hasHc2() {
     if (this._config.hc2 === false) return false;
@@ -288,7 +298,7 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Heizkreis 2: Abzweig -> Mischer -> Pumpe -> Fußbodenheizung -> Rücklauf (Bypass zum Mischer) -->
       ${showHc2 ? `${this._pipe("M 320 540 V 690 H 410", true, hc2Pump)}
-        ${this._pipe("M 450 690 H 650", true, hc2Pump, this._color(hc2Flow))}
+        ${this._pipe("M 450 690 H 650", true, hc2Pump, this._mixerColor(this._color(hc2Flow)))}
         ${this._pipe("M 650 750 H 290 V 575", false, hc2Pump)}
         ${this._pipe("M 430 750 V 710", false, hc2Pump)}` : ""}
 
@@ -561,7 +571,23 @@ class BuderusHeatCardEditor extends HTMLElement {
       title: de ? sec.de : sec.en,
       icon: sec.icon,
       expanded: sec.id === "boiler",
-      schema: sec.entities.map(([key, domains]) => ({ name: key, selector: { entity: { filter: { domain: domains } } } })),
+      schema: [
+        ...sec.entities.map(([key, domains]) => ({ name: key, selector: { entity: { filter: { domain: domains } } } })),
+        ...(sec.id === "hc2"
+          ? [{
+              name: "hc2_mixer_min",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [
+                    { value: "-100", label: "-100 … +100 % (MM10)" },
+                    { value: "0", label: "0 … 100 % (MM100, MM200, IPM)" },
+                  ],
+                },
+              },
+            }]
+          : []),
+      ],
     }));
     const labels = {
       type: "expandable",
@@ -578,6 +604,7 @@ class BuderusHeatCardEditor extends HTMLElement {
     if (item.name === "title") return de ? "Titel (leer = keine Kopfzeile)" : "Title (empty = no header)";
     if (item.name === "solar") return de ? "Solarthermie anzeigen" : "Show solar thermal";
     if (item.name === "hc2") return de ? "Heizkreis 2 (Mischer) anzeigen" : "Show heating circuit 2 (mixer)";
+    if (item.name === "hc2_mixer_min") return de ? "Wertebereich Mischerstellung (kalt … warm)" : "Mixer position range (cold … hot)";
     if (item.name === "animation") return de ? "Animierte Rohrströmung" : "Animated pipe flow";
     if (item.name.startsWith("label_")) {
       const entry = BHC_LABEL_KEYS.find(([key]) => `label_${key}` === item.name);
@@ -598,6 +625,7 @@ class BuderusHeatCardEditor extends HTMLElement {
       animation: c.animation !== false,
       solar: c.solar === true ? "on" : c.solar === false ? "off" : "auto",
       hc2: c.hc2 === true ? "on" : c.hc2 === false ? "off" : "auto",
+      hc2_mixer_min: c.hc2_mixer_min === 0 ? "0" : "-100",
     };
     const ents = c.entities || {};
     for (const sec of BHC_EDITOR_SECTIONS) for (const [key] of sec.entities) if (ents[key]) data[key] = ents[key];
@@ -618,6 +646,8 @@ class BuderusHeatCardEditor extends HTMLElement {
     if (data.hc2 === "on") config.hc2 = true;
     else if (data.hc2 === "off") config.hc2 = false;
     else delete config.hc2;
+    if (data.hc2_mixer_min === "0") config.hc2_mixer_min = 0;
+    else delete config.hc2_mixer_min;
 
     const entities = {};
     for (const [key, value] of Object.entries(this._config.entities || {})) if (value) entities[key] = value;
