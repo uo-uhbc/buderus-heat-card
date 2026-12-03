@@ -16,6 +16,10 @@ Animated all-in-one heating schematic card for Home Assistant: boiler, heating c
 |---|---|
 | ![Heating element in the tank](images/preview-heater-tank.png) | ![Without solar thermal](images/preview-no-solar.png) |
 
+| Second heating circuit with mixer (underfloor heating) |
+|---|
+| ![Second heating circuit with mixer](images/preview-hc2.png) |
+
 ## Features
 
 - Boiler with live temperature display and animated flame while the burner is on
@@ -23,6 +27,7 @@ Animated all-in-one heating schematic card for Home Assistant: boiler, heating c
 - Optional solar circuit (collector → solar pump → lower heat exchanger)
 - Optional electric heating element in the DHW tank (e.g. for PV surplus)
 - Heating circuit with pump and radiator, flow actual / target
+- Optional second heating circuit with mixer, e.g. underfloor heating (mixer position, pump, flow actual / target, mode)
 - Tank colored by top and bottom temperature
 - Animated flow only while the respective pump is running; idle circuits are greyed out
 - Visual editor in the dashboard UI, no YAML required
@@ -51,7 +56,7 @@ Only if you don't use HACS:
 
 ## Configuration
 
-The card has a **visual editor**: add it via *Add card → Buderus Heat Card* and pick the entities per section (boiler & burner, heating circuit, hot water, solar thermal, heating element), set the title, solar visibility and animation, and optionally override the labels (each label field shows its default text). The editor is shown in German or English depending on your Home Assistant language. It writes compact YAML: empty entities and labels are left out, and keys the editor doesn't expose are kept.
+The card has a **visual editor**: add it via *Add card → Buderus Heat Card* and pick the entities per section (boiler & burner, heating circuit, heating circuit 2, hot water, solar thermal, heating element), set the title, solar and heating circuit 2 visibility and animation, and optionally override the labels (each label field shows its default text). The editor is shown in German or English depending on your Home Assistant language. It writes compact YAML: empty entities and labels are left out, and keys the editor doesn't expose are kept.
 
 Everything can also be configured in YAML:
 
@@ -86,6 +91,7 @@ The entity IDs above are the EMS-ESP defaults (boiler, RC30/RC35 thermostat, SM1
 | `title` | `Heizungsanlage` | Card title; set to `""` to hide the header |
 | `animation` | `true` | Animated pipe flow |
 | `solar` | auto | Show the solar thermal part. Omitted (auto) = shown when a solar entity is set; `true` = always shown; `false` = hidden |
+| `hc2` | auto | Show the second heating circuit with mixer. Omitted (auto) = shown when an `hc2_*` entity is set; `true` = always shown; `false` = hidden |
 | `entities` | – | Entity mapping, see below |
 | `labels` | – | Override value labels, e.g. `labels: { tank_top: "WW oben" }` |
 
@@ -105,8 +111,27 @@ The entity IDs above are the EMS-ESP defaults (boiler, RC30/RC35 thermostat, SM1
 | `collector` | collector temperature | value |
 | `solar_pump` / `solar_pump_mod` | solar pump on/off / modulation | solar circuit |
 | `heater` / `heater_power` | electric heating element on/off / power (W) | heating rod + value (optional) |
+| `hc2_flow` / `hc2_flow_target` | heating circuit 2 flow temperature actual / target | floor heating value (only while the circuit 2 pump runs; otherwise "aus" or "WW-Vorrang") |
+| `hc2_pump` / `hc2_pump_mod` | heating circuit 2 pump on/off / modulation | pump + value |
+| `hc2_mixer` | mixer valve position (%) | mixer + value |
+| `hc2_mode` | heating circuit 2 mode (day/night) | value |
 
-Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `collector`, `solar_pump`, `flow`, `circuit`, `heating_pump`, `heater`.
+Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `collector`, `solar_pump`, `flow`, `circuit`, `heating_pump`, `heater`, `hc2_circuit`, `hc2_flow`, `hc2_pump`, `hc2_mixer`, `hc2_mode`.
+
+### Second heating circuit with mixer
+
+For a mixed circuit such as underfloor heating (in EMS-ESP typically a mixer module MM100/MM200), set the `hc2_*` entities. The circuit branches off the boiler flow before the first heating circuit pump and runs through the mixer and its own pump; the boiler pipes shared by both circuits show flow while either pump runs. The pipe after the mixer and the floor heating are colored by the circuit 2 flow temperature.
+
+```yaml
+entities:
+  hc2_flow: sensor.mixer_hc2_flowtemphc
+  hc2_flow_target: sensor.thermostat_hc2_targetflowtemp
+  hc2_pump: binary_sensor.mixer_hc2_pumpstatus
+  hc2_mixer: sensor.mixer_hc2_valvestatus
+  hc2_mode: sensor.thermostat_hc2_modetype
+```
+
+Adjust the entity IDs to your installation.
 
 ### Example without solar thermal, with heating element in the tank
 
@@ -127,4 +152,4 @@ The heating element is shown as active when `heater` is on, or – if only `heat
 
 ## Deutsch
 
-Animierte Home-Assistant-Karte mit dem Gesamtschema der Heizungsanlage: Kessel, Heizkreis, Warmwasserspeicher und Solarthermie in einer Ansicht. Gedacht für Buderus/Bosch-Anlagen über EMS-ESP. Die Karte lässt sich komplett über den visuellen Editor einrichten (Entitäten nach Bereichen, Titel, Solarthermie automatisch/immer/aus, Animation, eigene Beschriftungen); die Editor-Oberfläche ist auf Deutsch, bei anderer HA-Sprache auf Englisch. Empfohlene Installation über HACS (siehe oben). Die Karte ist eine reine Anzeige: Antippen öffnet nur das Info-Fenster, es werden keine Dienste aufgerufen.
+Animierte Home-Assistant-Karte mit dem Gesamtschema der Heizungsanlage: Kessel, Heizkreis, optionaler zweiter Heizkreis mit Mischer (z. B. Fußbodenheizung), Warmwasserspeicher und Solarthermie in einer Ansicht. Gedacht für Buderus/Bosch-Anlagen über EMS-ESP. Die Karte lässt sich komplett über den visuellen Editor einrichten (Entitäten nach Bereichen, Titel, Solarthermie und Heizkreis 2 jeweils automatisch/immer/aus, Animation, eigene Beschriftungen); die Editor-Oberfläche ist auf Deutsch, bei anderer HA-Sprache auf Englisch. Empfohlene Installation über HACS (siehe oben). Die Karte ist eine reine Anzeige: Antippen öffnet nur das Info-Fenster, es werden keine Dienste aufgerufen.
